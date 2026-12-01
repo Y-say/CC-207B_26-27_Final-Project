@@ -9,6 +9,7 @@ import '../../../widgets/dialogs/reason_dialog.dart';
 import '../../../widgets/tablet/tablet_controls.dart';
 import '../../../widgets/theme/app_colors.dart';
 import '../../../widgets/theme/app_spacing.dart';
+import '../../../widgets/common/info_tooltip.dart';
 import 'lto_fda_check_section.dart';
 import 'pharmacy_approved_modal.dart';
 
@@ -29,7 +30,8 @@ class _VerificationPanelState extends ConsumerState<VerificationPanel> {
   AdminPharmacyService get _service => ref.read(adminPharmacyServiceProvider);
 
   void _tell(String message) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
 
   void _refresh() {
     ref.invalidate(branchChecksProvider(d.id));
@@ -42,12 +44,10 @@ class _VerificationPanelState extends ConsumerState<VerificationPanel> {
     final ok = await showConfirmDialog(
       context,
       title: 'Approve ${d.pharmacyName}?',
+      titleTrailing: const InfoTooltip(
+        message: 'Unlocks the owner account, records the approval in the audit log, and lets the branch go live once inventory is added.',
+      ),
       subject: '${d.branchName} · ${d.displayId}',
-      whatWillHappen: const [
-        'The pharmacy goes live and patients can find it once it adds inventory.',
-        "The owner's account is unlocked and they're notified.",
-        'The approval is saved in the audit records.',
-      ],
       actionLabel: 'Approve pharmacy',
     );
     if (!ok) return;
@@ -74,9 +74,11 @@ class _VerificationPanelState extends ConsumerState<VerificationPanel> {
     final reason = await showReasonDialog(
       context,
       title: 'Reject application',
-      description: 'The owner sees this reason and can fix the details and resubmit.',
+      description:
+          'The owner sees this reason and can fix the details and resubmit.',
       actionLabel: 'Reject application',
-      hint: "e.g. The address on your LTO doesn't match the address you entered.",
+      hint:
+          "e.g. The address on your LTO doesn't match the address you entered.",
     );
     if (reason == null) return;
 
@@ -107,7 +109,10 @@ class _VerificationPanelState extends ConsumerState<VerificationPanel> {
         ),
         if (pending) ...[
           const SizedBox(height: AppSpacing.xl),
-          const _LtoSectionHeader(Icons.toggle_on_outlined, 'Application status'),
+          const _LtoSectionHeader(
+            Icons.toggle_on_outlined,
+            'Application status',
+          ),
           if (!canApprove)
             const Padding(
               padding: EdgeInsets.only(bottom: AppSpacing.sm),
@@ -148,20 +153,20 @@ class _LtoSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.md),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: AppColors.primary),
-            const SizedBox(width: AppSpacing.sm),
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.text,
-              ),
-            ),
-          ],
+    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+    child: Row(
+      children: [
+        Icon(icon, size: 20, color: AppColors.primary),
+        const SizedBox(width: AppSpacing.sm),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: AppColors.text,
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }
