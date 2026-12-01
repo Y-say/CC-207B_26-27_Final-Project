@@ -11,7 +11,6 @@ Future<bool> showConfirmDialog(
   Widget? titleTrailing,
   String? subject,
   String? message,
-  List<String> whatWillHappen = const [],
   required String actionLabel,
   String cancelLabel = 'Go back',
   bool destructive = false,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meditech/widgets/dialogs/confirm_dialog.dart';
+import 'package:meditech/widgets/common/info_tooltip.dart';
 
 void main() {
   // Pressing the action button returns true
@@ -13,7 +14,9 @@ void main() {
             onPressed: () async => result = await showConfirmDialog(
               context,
               title: 'Confirm?',
-              whatWillHappen: const ['Something happens.'],
+              titleTrailing: const InfoTooltip(
+                message: 'Confirms this action.',
+              ),
               actionLabel: 'Confirm reservation',
             ),
             child: const Text('Open'),
