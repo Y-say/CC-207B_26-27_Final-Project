@@ -3,6 +3,7 @@ class Validators {
   static final _name = RegExp(r"^[A-Za-zÑñ .'-]{2,50}$");
   static final _mobile = RegExp(r'^09[0-9]{9}$');
   static final _contact = RegExp(r'^0[0-9]{9,10}$');
+  static final _addressHasLetter = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿ]');
   static final _email = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
   static final _username = RegExp(r'^[A-Za-z0-9_]{4,20}$');
   static final _password = RegExp(r'^(?=.*[A-Za-z])(?=.*[0-9]).{8,}$');
@@ -45,7 +46,22 @@ class Validators {
   static String? contactNumber(String? value) {
     final v = value?.trim() ?? '';
     if (v.isEmpty) return 'Required.';
-    return _contact.hasMatch(v) ? null : 'Use digits only, like 0333201234 or 09171234567.';
+    return _contact.hasMatch(v)
+        ? null
+        : 'Use digits only, like 0333201234 or 09171234567.';
+  }
+
+  // Branch address line
+  static String? address(String? value) {
+    final v = value?.trim() ?? '';
+    if (v.isEmpty) return 'Required.';
+    if (v.length < 3 || v.length > 200) {
+      return 'Enter an address between 3 and 200 characters.';
+    }
+    if (!_addressHasLetter.hasMatch(v)) {
+      return 'Include a street or locality name.';
+    }
+    return null;
   }
 
   // Email address
@@ -66,7 +82,9 @@ class Validators {
   static String? password(String? value) {
     final v = value ?? '';
     if (v.isEmpty) return 'Required.';
-    return _password.hasMatch(v) ? null : 'Use 8+ characters with a letter and a number.';
+    return _password.hasMatch(v)
+        ? null
+        : 'Use 8+ characters with a letter and a number.';
   }
 
   // Confirm password must match

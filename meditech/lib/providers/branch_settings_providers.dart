@@ -10,13 +10,30 @@ final branchSettingsServiceProvider = Provider<BranchSettingsService>((ref) {
   return BranchSettingsService();
 });
 
-final branchStorefrontServiceProvider = Provider<BranchStorefrontService>((ref) {
+final branchStorefrontServiceProvider = Provider<BranchStorefrontService>((
+  ref,
+) {
   return BranchStorefrontService();
 });
 
+class BranchSettingsUnsavedChangesNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void setHasUnsavedChanges(bool hasUnsavedChanges) {
+    state = hasUnsavedChanges;
+  }
+}
+
+final branchSettingsHasUnsavedChangesProvider =
+    NotifierProvider<BranchSettingsUnsavedChangesNotifier, bool>(
+      BranchSettingsUnsavedChangesNotifier.new,
+    );
+
 // Asynchronously loads current branch settings
-final branchSettingsProvider =
-    FutureProvider.autoDispose<BranchSettings>((ref) async {
+final branchSettingsProvider = FutureProvider.autoDispose<BranchSettings>((
+  ref,
+) async {
   restoreSessionIfNeeded(
     currentSession: ref.read(sessionProvider),
     setSignedIn: ref.read(sessionProvider.notifier).setSignedIn,

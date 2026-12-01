@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/branch_settings.dart';
+import '../models/pharmacy_application.dart';
 
 // Service for loading and updating branch settings and profile (Ph-36)
 class BranchSettingsService {
@@ -21,20 +22,29 @@ class BranchSettingsService {
     final openDays = <String>[];
     String? sampleOpens;
     String? sampleCloses;
+    var hoursAreUniform = true;
 
     for (final raw in rows) {
       final row = raw as Map<String, dynamic>;
       if (row['is_closed'] == true) continue;
       final weekday = (row['weekday'] as num?)?.toInt() ?? 0;
+      final opens = row['opens_at']?.toString();
+      final closes = row['closes_at']?.toString();
       if (weekday >= 0 && weekday < weekdays.length) {
         openDays.add(weekdays[weekday]);
       }
-      sampleOpens ??= _formatTime(row['opens_at']);
-      sampleCloses ??= _formatTime(row['closes_at']);
+      if (sampleOpens == null) {
+        sampleOpens = _formatTime(opens);
+        sampleCloses = _formatTime(closes);
+      } else if (_formatTime(opens) != sampleOpens ||
+          _formatTime(closes) != sampleCloses) {
+        hoursAreUniform = false;
+      }
     }
 
     if (openDays.isEmpty) return 'Closed until further notice';
     final days = openDays.length >= 7 ? 'Mon–Sun' : openDays.join(', ');
+    if (!hoursAreUniform) return '$days · Hours vary';
     final opens = sampleOpens ?? '—';
     final closes = sampleCloses ?? '—';
     return '$days, $opens – $closes';
@@ -92,6 +102,16 @@ class BranchSettingsService {
         .select('weekday, opens_at, closes_at, is_closed')
         .eq('branch_id', branchId)
         .order('weekday');
+    final hours = [
+      for (final raw
+          in (hoursRows as List<dynamic>).cast<Map<String, dynamic>>())
+        DayHours(
+          weekday: (raw['weekday'] as num).toInt(),
+          opensAt: raw['opens_at']?.toString(),
+          closesAt: raw['closes_at']?.toString(),
+          isClosed: raw['is_closed'] as bool? ?? false,
+        ),
+    ];
 
     String? storefrontPath;
     try {
@@ -114,6 +134,7 @@ class BranchSettingsService {
       contactNumber: response['contact_number']?.toString() ?? '',
       pharmacyEmail: response['email']?.toString() ?? '',
       operatingHours: _formatOperatingHours(hoursRows as List<dynamic>),
+      hours: hours,
       latitude: (response['latitude'] as num?)?.toDouble(),
       longitude: (response['longitude'] as num?)?.toDouble(),
       fdaLto: response['lto_number']?.toString() ?? '',
@@ -129,20 +150,43 @@ class BranchSettingsService {
     required String branchId,
     required String address,
     required String contactNumber,
-    required String operatingHours,
+    required List<DayHours> hours,
     double? latitude,
     double? longitude,
     bool updateBranchDetails = true,
   }) async {
     if (!updateBranchDetails) return;
 
-    await _client.from('branches').update({
-      'address': address,
-      'contact_number': contactNumber,
-      ...?latitude != null ? {'latitude': latitude} : null,
-      ...?longitude != null ? {'longitude': longitude} : null,
-    }).eq('id', branchId);
+    final weekdays = hours.map((day) => day.weekday).toSet();
+    if (hours.length != 7 ||
+        weekdays.length != 7 ||
+        weekdays.any((day) => day < 0 || day > 6)) {
+      throw ArgumentError.value(
+        hours,
+        'hours',
+        'Provide one entry for each weekday.',
+      );
+    }
 
-    // Operating hours text is display-only for now (hours live in branch_hours).
+    final updatedBranch = await _client
+        .from('branches')
+        .update({
+          'address': address,
+          'contact_number': contactNumber,
+          ...?latitude != null ? {'latitude': latitude} : null,
+          ...?longitude != null ? {'longitude': longitude} : null,
+        })
+        .eq('id', branchId)
+        .select('id')
+        .maybeSingle();
+    if (updatedBranch == null) {
+      throw StateError(
+        'Branch settings were not saved. Check your owner access.',
+      );
+    }
+
+    await _client.from('branch_hours').upsert([
+      for (final day in hours) {'branch_id': branchId, ...day.toJson()},
+    ], onConflict: 'branch_id,weekday');
   }
 }
