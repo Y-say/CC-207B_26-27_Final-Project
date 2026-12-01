@@ -191,11 +191,10 @@ class _MedicineDrawerState extends ConsumerState<MedicineDrawer> {
   }
 
   // Run an action with a spinner and a friendly error
-  Future<bool> _run(Future<void> Function() action, String success) async {
+  Future<bool> _run(Future<void> Function() action) async {
     setState(() => _busy = true);
     try {
       await action();
-      _tell(success);
       return true;
     } catch (e) {
       _tell(CatalogueService.friendlyError(e));
@@ -348,24 +347,10 @@ class _MedicineDrawerState extends ConsumerState<MedicineDrawer> {
         }
       }
     } else {
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) => AlertDialog(
-          icon: const Icon(
-            Icons.check_circle,
-            color: AppColors.primary,
-            size: 48,
-          ),
-          title: const Text('Changes saved'),
-          content: Text('$modalLabel ($displayId) was updated.'),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Done'),
-            ),
-          ],
-        ),
+      await showSuccessModal(
+        context,
+        title: 'Changes saved',
+        message: '$modalLabel ($displayId) was updated.',
       );
     }
   }
@@ -490,11 +475,16 @@ class _MedicineDrawerState extends ConsumerState<MedicineDrawer> {
       hint: 'e.g. Registration expired or product recalled.',
     );
     if (reason == null) return;
-    final ok = await _run(
-      () => _service.setStatus(m!.id, 'inactive', reason),
-      'Medicine deactivated.',
+    final ok = await _run(() => _service.setStatus(m!.id, 'inactive', reason));
+    if (!ok || !mounted) return;
+
+    await showSuccessModal(
+      context,
+      title: 'Medicine deactivated',
+      message:
+          '${m!.brandName} is now inactive and no longer available for new reservations.',
     );
-    if (ok) await _refresh(m!.registrationId);
+    if (mounted) await _refresh(m!.registrationId);
   }
 
   @override

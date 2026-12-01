@@ -15,18 +15,11 @@ import '../../../widgets/tablet/tablet_filter_panel.dart';
 import '../../../widgets/theme/app_colors.dart';
 import '../../../widgets/theme/app_spacing.dart';
 
-enum RequestedDateFilter {
-  anyTime,
-  today,
-  last7Days,
-}
+enum RequestedDateFilter { anyTime, today, last7Days }
 
 // Tablet screen displaying reservations with filters, search, and view action (Ph-12 & Ph-13)
 class ReservationsScreen extends ConsumerStatefulWidget {
-  const ReservationsScreen({
-    super.key,
-    this.onViewReservation,
-  });
+  const ReservationsScreen({super.key, this.onViewReservation});
 
   final ValueChanged<BranchReservation>? onViewReservation;
 
@@ -165,7 +158,8 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
 
   String _formatTimestamp(DateTime dt) {
     final now = DateTime.now();
-    final isToday = dt.year == now.year && dt.month == now.month && dt.day == now.day;
+    final isToday =
+        dt.year == now.year && dt.month == now.month && dt.day == now.day;
     final timeStr = DateFormat('h:mm a').format(dt);
     if (isToday) {
       return 'Today, $timeStr';
@@ -188,7 +182,8 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
               children: [
                 AsyncView<List<BranchReservation>>(
                   value: reservationsAsync,
-                  onRetry: () => ref.read(branchReservationsProvider.notifier).refresh(),
+                  onRetry: () =>
+                      ref.read(branchReservationsProvider.notifier).refresh(),
                   builder: (allReservations) {
                     final filtered = _filterReservations(allReservations);
 
@@ -206,18 +201,27 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
                                 children: [
                                   // Search Bar (oval rounded input)
                                   SizedBox(
-                                    width: isNarrow ? 200 : (constraints.maxWidth < 800 ? 240 : 340),
+                                    width: isNarrow
+                                        ? 200
+                                        : (constraints.maxWidth < 800
+                                              ? 240
+                                              : 340),
                                     height: 42,
                                     child: Container(
                                       decoration: BoxDecoration(
                                         color: Colors.white,
                                         borderRadius: BorderRadius.circular(24),
-                                        border: Border.all(color: const Color(0xFFD8E8DE), width: 1.2),
+                                        border: Border.all(
+                                          color: const Color(0xFFD8E8DE),
+                                          width: 1.2,
+                                        ),
                                       ),
                                       child: TextField(
-                                        onChanged: (q) => setState(() => _searchQuery = q),
+                                        onChanged: (q) =>
+                                            setState(() => _searchQuery = q),
                                         decoration: const InputDecoration(
-                                          hintText: 'References or patient name',
+                                          hintText:
+                                              'References or patient name',
                                           hintStyle: TextStyle(
                                             fontSize: 13,
                                             color: Color(0xFF9CA3AF),
@@ -239,8 +243,9 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
                                   const SizedBox(width: 12),
                                   // Filter Button (dark green pill with filter icon)
                                   ElevatedButton.icon(
-                                    onPressed: () =>
-                                        setState(() => _showFilters = !_showFilters),
+                                    onPressed: () => setState(
+                                      () => _showFilters = !_showFilters,
+                                    ),
                                     icon: const Icon(
                                       Icons.filter_alt_outlined,
                                       size: 18,
@@ -260,7 +265,9 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
                                       backgroundColor: const Color(0xFF2E6B46),
                                       foregroundColor: Colors.white,
                                       minimumSize: const Size(0, 42),
-                                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                      ),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(8),
                                       ),
@@ -301,7 +308,8 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
                                   Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
@@ -338,7 +346,8 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
                               showControls: false,
                               searchHint: 'References or patient name',
                               searchQuery: _searchQuery,
-                              onSearchChanged: (q) => setState(() => _searchQuery = q),
+                              onSearchChanged: (q) =>
+                                  setState(() => _searchQuery = q),
                               totalCount: allReservations.length,
                               filteredCount: filtered.length,
                               countLabel: 'reservations',
@@ -382,7 +391,7 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
                                     width: double.infinity,
                                     child: Row(
                                       children: [
-                                        Expanded(
+                                        Flexible(
                                           child: Text(
                                             '${item.referenceNo} · ${item.customerName}',
                                             maxLines: 1,
@@ -405,14 +414,21 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
                                     ),
                                   ),
 
-                                  Text(
-                                    item.medicinesSummary,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: AppColors.textMuted,
-                                    ),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          item.medicinesSummary,
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            color: AppColors.textMuted,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
 
                                   Text(
@@ -449,7 +465,10 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
                                     tooltip: 'View details',
                                     onPressed: () {
                                       ref
-                                          .read(selectedReservationIdProvider.notifier)
+                                          .read(
+                                            selectedReservationIdProvider
+                                                .notifier,
+                                          )
                                           .select(item.id);
                                       widget.onViewReservation?.call(item);
                                     },
@@ -490,8 +509,7 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
     // Count occurrences per status for display in filter panel
     final statusCounts = <String, int>{};
     for (final opt in _statusOptions) {
-      statusCounts[opt] =
-          allReservations.where((r) => r.status == opt).length;
+      statusCounts[opt] = allReservations.where((r) => r.status == opt).length;
     }
 
     return TabletFilterPanel(
@@ -539,7 +557,10 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
                       child: Checkbox(
                         value: isChecked,
                         activeColor: const Color(0xFF2E6B46),
-                        side: const BorderSide(color: Color(0xFF9CA3AF), width: 1.5),
+                        side: const BorderSide(
+                          color: Color(0xFF9CA3AF),
+                          width: 1.5,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(4),
                         ),
@@ -616,7 +637,10 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
                     child: Checkbox(
                       value: _onlyRx,
                       activeColor: const Color(0xFF2E6B46),
-                      side: const BorderSide(color: Color(0xFF9CA3AF), width: 1.5),
+                      side: const BorderSide(
+                        color: Color(0xFF9CA3AF),
+                        width: 1.5,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(4),
                       ),
@@ -655,7 +679,9 @@ class _ReservationsScreenState extends ConsumerState<ReservationsScreen> {
           color: isSelected ? const Color(0xFF2E6B46) : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2E6B46) : const Color(0xFFD1D5DB),
+            color: isSelected
+                ? const Color(0xFF2E6B46)
+                : const Color(0xFFD1D5DB),
             width: 1,
           ),
         ),

@@ -19,6 +19,7 @@ import '../../../widgets/tablet/tablet_dialogs.dart';
 import '../../../widgets/tablet/tablet_filter_panel.dart';
 import '../../../widgets/theme/app_colors.dart';
 import '../../../widgets/theme/app_spacing.dart';
+import '../../../widgets/dialogs/success_modal.dart';
 
 // The pharmacy's inventory list with search, filters and stock actions
 class InventoryScreen extends ConsumerStatefulWidget {
@@ -134,7 +135,11 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   }
 
   // Runs one change, then reloads the list and tells the user what happened
-  Future<void> _run(Future<void> Function() action) async {
+  Future<void> _run(
+    Future<void> Function() action, {
+    String? successTitle,
+    String? successMessage,
+  }) async {
     setState(() => _busy = true);
     try {
       await action();
@@ -142,8 +147,17 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       ref.invalidate(inventoryProvider);
       ref.invalidate(stockAlertsProvider);
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Inventory updated.')));
+        if (successTitle != null && successMessage != null) {
+          await showSuccessModal(
+            context,
+            title: successTitle,
+            message: successMessage,
+          );
+        } else {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Inventory updated.')));
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -217,10 +231,17 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       isDanger: !active,
     );
     if (ok != true) return;
+
+    final label = single ? itemNames.first : '${items.length} listings';
+
     await _run(
       () => ref.read(inventoryServiceProvider).setListingActive([
         for (final i in items) i.id,
       ], active),
+      successTitle: active ? 'Listing activated' : 'Listing deactivated',
+      successMessage: active
+          ? '$label ${single ? 'is' : 'are'} now active and visible to patients.'
+          : '$label ${single ? 'is' : 'are'} now inactive and hidden from patients.',
     );
   }
 
