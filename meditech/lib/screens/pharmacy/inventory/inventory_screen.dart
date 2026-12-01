@@ -171,15 +171,16 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
 
   Future<void> _markOutOfStock(List<InventoryItem> items) async {
     final itemNames = [for (final i in items) '${i.brandName} ${i.strength}'];
+    final single = items.length == 1;
     final useDropdown = itemNames.length >= 2;
     final ok = await showTabletConfirmDialog(
       context: context,
-      title: items.length == 1
+      title: single
           ? 'Mark 1 medicine out of stock?'
           : 'Mark ${items.length} medicines out of stock?',
       targetName: useDropdown ? null : itemNames.join(', '),
       items: useDropdown ? itemNames : null,
-      message: items.length == 1
+      message: single
           ? 'Are you sure you want to mark this medicine out of stock?'
           : 'Are you sure you want to mark these ${items.length} medicines out of stock?',
       cancelLabel: 'Cancel',
@@ -187,10 +188,16 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       isDanger: true,
     );
     if (ok != true) return;
+
+    final label = single ? itemNames.first : '${items.length} medicines';
+
     await _run(
       () => ref.read(inventoryServiceProvider).setOutOfStock([
         for (final i in items) i.id,
       ]),
+      successTitle: 'Marked out of stock',
+      successMessage:
+          '$label ${single ? 'is' : 'are'} now marked as unavailable to patients.',
     );
   }
 
@@ -201,7 +208,18 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       builder: (_) => _BackInStockDialog(items: items),
     );
     if (counts == null || counts.isEmpty) return;
-    await _run(() => ref.read(inventoryServiceProvider).backInStock(counts));
+
+    final single = items.length == 1;
+    final label = single
+        ? '${items.first.brandName} ${items.first.strength}'
+        : '${items.length} medicines';
+
+    await _run(
+      () => ref.read(inventoryServiceProvider).backInStock(counts),
+      successTitle: 'Back in stock',
+      successMessage:
+          '$label ${single ? 'is' : 'are'} now back in stock and available to patients.',
+    );
   }
 
   Future<void> _setActive(List<InventoryItem> items, bool active) async {
