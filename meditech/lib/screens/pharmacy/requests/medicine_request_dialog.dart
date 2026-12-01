@@ -6,6 +6,7 @@ import '../../../providers/catalogue_providers.dart';
 import '../../../providers/medicine_request_providers.dart';
 import '../../../services/medicine_request_service.dart';
 import '../../../widgets/common/app_text_field.dart';
+import '../../../widgets/common/info_tooltip.dart';
 import '../../../widgets/dialogs/confirm_dialog.dart';
 import '../../../widgets/dialogs/success_modal.dart';
 import '../../../widgets/tablet/tablet_controls.dart';
@@ -13,7 +14,10 @@ import '../../../widgets/theme/app_colors.dart';
 import '../../../widgets/theme/app_spacing.dart';
 
 // Opens the "Request a medicine" form; returns the request number if sent
-Future<String?> showMedicineRequestDialog(BuildContext context, {String? searchedName}) {
+Future<String?> showMedicineRequestDialog(
+  BuildContext context, {
+  String? searchedName,
+}) {
   return showDialog<String>(
     context: context,
     builder: (_) => _MedicineRequestDialog(searchedName: searchedName),
@@ -21,8 +25,14 @@ Future<String?> showMedicineRequestDialog(BuildContext context, {String? searche
 }
 
 // Confirm, submit, then show a success modal (used from inventory add / import).
-Future<void> openMedicineRequestFlow(BuildContext context, {String? searchedName}) async {
-  final number = await showMedicineRequestDialog(context, searchedName: searchedName);
+Future<void> openMedicineRequestFlow(
+  BuildContext context, {
+  String? searchedName,
+}) async {
+  final number = await showMedicineRequestDialog(
+    context,
+    searchedName: searchedName,
+  );
   if (!context.mounted || number == null) return;
   await showSuccessModal(
     context,
@@ -39,10 +49,12 @@ class _MedicineRequestDialog extends ConsumerStatefulWidget {
   final String? searchedName; // what they searched for, to save retyping
 
   @override
-  ConsumerState<_MedicineRequestDialog> createState() => _MedicineRequestDialogState();
+  ConsumerState<_MedicineRequestDialog> createState() =>
+      _MedicineRequestDialogState();
 }
 
-class _MedicineRequestDialogState extends ConsumerState<_MedicineRequestDialog> {
+class _MedicineRequestDialogState
+    extends ConsumerState<_MedicineRequestDialog> {
   final _form = GlobalKey<FormState>();
   late final _generic = TextEditingController(text: widget.searchedName ?? '');
   final _brand = TextEditingController();
@@ -56,7 +68,14 @@ class _MedicineRequestDialogState extends ConsumerState<_MedicineRequestDialog> 
 
   @override
   void dispose() {
-    for (final c in [_generic, _brand, _strength, _registration, _notes, _dosageFormFallback]) {
+    for (final c in [
+      _generic,
+      _brand,
+      _strength,
+      _registration,
+      _notes,
+      _dosageFormFallback,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -65,7 +84,9 @@ class _MedicineRequestDialogState extends ConsumerState<_MedicineRequestDialog> 
   Map<String, String> _payload(List<LookupItem>? forms) {
     String formName = _dosageFormFallback.text.trim();
     if (forms != null && _dosageFormId != null) {
-      formName = forms.where((f) => f.id == _dosageFormId).firstOrNull?.name ?? formName;
+      formName =
+          forms.where((f) => f.id == _dosageFormId).firstOrNull?.name ??
+          formName;
     }
     return {
       'generic_name': _generic.text.trim(),
@@ -90,12 +111,10 @@ class _MedicineRequestDialogState extends ConsumerState<_MedicineRequestDialog> 
     final confirmed = await showConfirmDialog(
       context,
       title: 'Send medicine request?',
+      titleTrailing: const InfoTooltip(
+        message: 'If approved, the medicine will be added to the catalogue and you\'ll be notified.',
+      ),
       subject: _summaryLabel,
-      whatWillHappen: const [
-        'The MediTech administrator reviews your details against the FDA.',
-        'If approved, the medicine is added to the catalogue and you are notified.',
-        'You can then add it to this branch inventory.',
-      ],
       actionLabel: 'Send request',
     );
     if (!confirmed || !mounted) return;
@@ -105,7 +124,9 @@ class _MedicineRequestDialogState extends ConsumerState<_MedicineRequestDialog> 
       _error = null;
     });
     try {
-      final number = await ref.read(medicineRequestServiceProvider).submit(_payload(forms));
+      final number = await ref
+          .read(medicineRequestServiceProvider)
+          .submit(_payload(forms));
       ref.invalidate(pharmacyMyMedicineRequestsProvider);
       ref.invalidate(pharmacyOpenMedicineRequestsCountProvider);
       if (mounted) Navigator.pop(context, number);
@@ -135,7 +156,8 @@ class _MedicineRequestDialogState extends ConsumerState<_MedicineRequestDialog> 
           ),
           hint: const Text('e.g. Capsule, Tablet'),
           items: [
-            for (final f in forms) DropdownMenuItem(value: f.id, child: Text(f.name)),
+            for (final f in forms)
+              DropdownMenuItem(value: f.id, child: Text(f.name)),
           ],
           onChanged: (v) => setState(() => _dosageFormId = v),
         ),
@@ -159,8 +181,10 @@ class _MedicineRequestDialogState extends ConsumerState<_MedicineRequestDialog> 
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Request a medicine',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                const Text(
+                  'Request a medicine',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: AppSpacing.xs),
                 const Text(
                   "Can't find it in the catalogue? Tell us what it is, and the MediTech "
@@ -173,11 +197,16 @@ class _MedicineRequestDialogState extends ConsumerState<_MedicineRequestDialog> 
                   label: 'Generic name',
                   hint: 'e.g. Cefalexin',
                   controller: _generic,
-                  validator: (v) =>
-                      (v == null || v.trim().length < 2) ? 'Enter the generic name.' : null,
+                  validator: (v) => (v == null || v.trim().length < 2)
+                      ? 'Enter the generic name.'
+                      : null,
                 ),
                 gap,
-                AppTextField(label: 'Brand name (optional)', hint: 'e.g. Keflex', controller: _brand),
+                AppTextField(
+                  label: 'Brand name (optional)',
+                  hint: 'e.g. Keflex',
+                  controller: _brand,
+                ),
                 gap,
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,11 +223,13 @@ class _MedicineRequestDialogState extends ConsumerState<_MedicineRequestDialog> 
                       child: formsAsync.when(
                         loading: () => const Padding(
                           padding: EdgeInsets.only(top: 24),
-                          child: Center(child: SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )),
+                          child: Center(
+                            child: SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
                         ),
                         error: (_, _) => AppTextField(
                           label: 'Dosage form (optional)',
@@ -227,35 +258,45 @@ class _MedicineRequestDialogState extends ConsumerState<_MedicineRequestDialog> 
 
                 if (_error != null) ...[
                   gap,
-                  Text(_error!, style: const TextStyle(color: AppColors.danger)),
+                  Text(
+                    _error!,
+                    style: const TextStyle(color: AppColors.danger),
+                  ),
                 ],
 
                 const SizedBox(height: AppSpacing.lg),
-                Row(children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _sending ? null : () => Navigator.pop(context),
-                      style: TabletControls.toolbarOutlined(),
-                      child: const Text('Cancel'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _sending
+                            ? null
+                            : () => Navigator.pop(context),
+                        style: TabletControls.toolbarOutlined(),
+                        child: const Text('Cancel'),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _sending || formsAsync.isLoading
-                          ? null
-                          : () => _send(formsAsync.asData?.value),
-                      style: TabletControls.actionFilled(),
-                      child: _sending
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                            )
-                          : const Text('Send request'),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _sending || formsAsync.isLoading
+                            ? null
+                            : () => _send(formsAsync.asData?.value),
+                        style: TabletControls.actionFilled(),
+                        child: _sending
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Send request'),
+                      ),
                     ),
-                  ),
-                ]),
+                  ],
+                ),
               ],
             ),
           ),
