@@ -45,24 +45,6 @@ Future<bool> showConfirmDialog(
                 const SizedBox(height: AppSpacing.md),
                 Text(subject, style: const TextStyle(fontWeight: FontWeight.w600)),
               ],
-              // Simple confirmation message or "WHAT WILL HAPPEN" list
-              if (message != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                Text(message, style: const TextStyle(color: AppColors.textMuted)),
-              ],
-              if (whatWillHappen.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.md),
-                const Text('WHAT WILL HAPPEN',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
-                        color: AppColors.textMuted, letterSpacing: 0.5)),
-                const SizedBox(height: AppSpacing.sm),
-                for (final point in whatWillHappen)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                    child: Text('•  $point'),
-                  ),
-              ],
-              // Cancel / Go back and the action button
               const SizedBox(height: AppSpacing.lg),
               Row(children: [
                 Expanded(
