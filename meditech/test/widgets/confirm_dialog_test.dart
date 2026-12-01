@@ -6,14 +6,21 @@ void main() {
   // Pressing the action button returns true
   testWidgets('confirm returns true', (tester) async {
     bool? result;
-    await tester.pumpWidget(MaterialApp(home: Builder(
-      builder: (context) => TextButton(
-        onPressed: () async => result = await showConfirmDialog(context,
-            title: 'Confirm?', whatWillHappen: const ['Something happens.'],
-            actionLabel: 'Confirm reservation'),
-        child: const Text('Open'),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => result = await showConfirmDialog(
+              context,
+              title: 'Confirm?',
+              whatWillHappen: const ['Something happens.'],
+              actionLabel: 'Confirm reservation',
+            ),
+            child: const Text('Open'),
+          ),
+        ),
       ),
-    )));
+    );
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Confirm reservation'));
