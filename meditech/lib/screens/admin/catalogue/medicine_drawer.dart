@@ -324,7 +324,7 @@ class _MedicineDrawerState extends ConsumerState<MedicineDrawer> {
           titleTrailing: const InfoTooltip(
             message: 'Closes the open medicine request, links it to this catalogue entry, and notifies the requesting pharmacy.',
           ),
-          actionLabel: 'Mark request as added',
+          actionLabel: 'Mark as added',
         );
         if (link) {
           try {
