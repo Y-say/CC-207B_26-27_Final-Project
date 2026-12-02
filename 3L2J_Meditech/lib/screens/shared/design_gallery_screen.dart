@@ -67,10 +67,6 @@ class DesignGalleryScreen extends StatelessWidget {
               context,
               title: 'Confirm RM-103026-0005?',
               subject: 'Grace Villanueva · Amoxil × 21',
-              whatWillHappen: const [
-                'Holds Amoxil × 21 from your stock until pickup, cancellation, or expiry.',
-                'Generates a pickup code and notifies Grace Villanueva.',
-              ],
               actionLabel: 'Confirm reservation',
             ),
           ),

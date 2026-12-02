@@ -100,10 +100,7 @@ class _AddInventoryDrawerState extends ConsumerState<AddInventoryDrawer> {
       context,
       title: 'Add to inventory?',
       subject: med.label,
-      whatWillHappen: const [
-        'This branch can sell and reserve this medicine at the price you set.',
-        'Stock and low-stock alerts use the quantities you enter.',
-      ],
+      message: 'This will add ${med.label} to your branch inventory.',
       actionLabel: 'Add to inventory',
     );
     if (!confirmed || !mounted) return;

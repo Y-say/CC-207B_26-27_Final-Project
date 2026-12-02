@@ -1,3 +1,5 @@
+import 'pharmacy_application.dart';
+
 // Represents branch profile and settings information (Ph-36)
 class BranchSettings {
   final String branchId;
@@ -7,6 +9,7 @@ class BranchSettings {
   final String contactNumber;
   final String pharmacyEmail;
   final String operatingHours;
+  final List<DayHours> hours;
   final double? latitude;
   final double? longitude;
   final String fdaLto;
@@ -21,6 +24,7 @@ class BranchSettings {
     required this.contactNumber,
     this.pharmacyEmail = '',
     required this.operatingHours,
+    this.hours = const [],
     this.latitude,
     this.longitude,
     required this.fdaLto,
@@ -31,12 +35,22 @@ class BranchSettings {
   factory BranchSettings.fromJson(Map<String, dynamic> json) {
     return BranchSettings(
       branchId: json['branch_id']?.toString() ?? json['id']?.toString() ?? '',
-      pharmacyName: json['pharmacy_name']?.toString() ?? json['name']?.toString() ?? '',
+      pharmacyName:
+          json['pharmacy_name']?.toString() ?? json['name']?.toString() ?? '',
       branchName: json['branch_name']?.toString() ?? '',
       address: json['address']?.toString() ?? '',
       contactNumber: json['contact_number']?.toString() ?? '',
       pharmacyEmail: json['pharmacy_email']?.toString() ?? '',
       operatingHours: json['operating_hours']?.toString() ?? '',
+      hours: [
+        for (final raw in (json['hours'] as List? ?? const []))
+          DayHours(
+            weekday: (raw['weekday'] as num).toInt(),
+            opensAt: raw['opens_at']?.toString(),
+            closesAt: raw['closes_at']?.toString(),
+            isClosed: raw['is_closed'] as bool? ?? false,
+          ),
+      ],
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),
       fdaLto: json['fda_lto']?.toString() ?? '',
@@ -56,6 +70,7 @@ class BranchSettings {
       'contact_number': contactNumber,
       'pharmacy_email': pharmacyEmail,
       'operating_hours': operatingHours,
+      'hours': hours.map((day) => day.toJson()).toList(),
       'latitude': latitude,
       'longitude': longitude,
       'fda_lto': fdaLto,
@@ -70,6 +85,7 @@ class BranchSettings {
     String? contactNumber,
     String? pharmacyEmail,
     String? operatingHours,
+    List<DayHours>? hours,
     double? latitude,
     double? longitude,
     String? fdaLto,
@@ -83,6 +99,7 @@ class BranchSettings {
       contactNumber: contactNumber ?? this.contactNumber,
       pharmacyEmail: pharmacyEmail ?? this.pharmacyEmail,
       operatingHours: operatingHours ?? this.operatingHours,
+      hours: hours ?? this.hours,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
       fdaLto: fdaLto ?? this.fdaLto,

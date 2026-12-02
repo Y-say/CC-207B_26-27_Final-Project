@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../providers/branch_settings_providers.dart';
 import '../providers/inventory_providers.dart';
 import '../providers/session_providers.dart';
 import '../screens/pharmacy/activity_log/activity_log_screen.dart';
@@ -24,6 +25,7 @@ import '../screens/pharmacy/requests/pharmacy_medicine_requests_screen.dart';
 import '../screens/pharmacy/stock_alerts/stock_alerts_screen.dart';
 import '../screens/shared/change_password_screen.dart';
 import '../screens/shared/notification_list_screen.dart';
+import '../widgets/dialogs/confirm_dialog.dart';
 import 'password_redirect.dart';
 
 // Pages a pharmacy user can open
@@ -73,13 +75,13 @@ final pharmacyRouterProvider = Provider<GoRouter>((ref) {
             path: 'reset',
             builder: (context, state) {
               final extra = forgotPasswordRouteExtra(state.extra);
-              final id = extra?['identifier'] ??
+              final id =
+                  extra?['identifier'] ??
                   (state.extra is String ? state.extra as String : null);
               return ResetPasswordScreen(
                 identifier: id,
                 signInPath: extra?['signInPath'] ?? '/',
-                signedInHint:
-                    'Your password was updated. Sign in with your username and new password.',
+                signedInHint: 'Your password was updated. Sign in with your username and new password.',
               );
             },
           ),
@@ -120,6 +122,26 @@ final pharmacyRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/settings',
+            onExit: (context, state) async {
+              if (!ref.read(branchSettingsHasUnsavedChangesProvider)) {
+                return true;
+              }
+
+              final discardAndLeave = await showConfirmDialog(
+                context,
+                title: 'Unsaved changes',
+                message: 'You have unsaved branch settings. Discard them and leave this page?',
+                actionLabel: 'Discard and leave',
+                cancelLabel: 'Stay on this page',
+                destructive: true,
+              );
+              if (discardAndLeave) {
+                ref
+                    .read(branchSettingsHasUnsavedChangesProvider.notifier)
+                    .setHasUnsavedChanges(false);
+              }
+              return discardAndLeave;
+            },
             builder: (context, state) => const BranchSettingsScreen(),
           ),
           GoRoute(
@@ -134,7 +156,9 @@ final pharmacyRouterProvider = Provider<GoRouter>((ref) {
                 onOpen: (item) {
                   final medId = item.catalogueMedicineId;
                   if (medId == null) return;
-                  ref.read(pendingInventoryCataloguePickProvider.notifier).pick(medId);
+                  ref
+                      .read(pendingInventoryCataloguePickProvider.notifier)
+                      .pick(medId);
                   ref.invalidate(catalogueProvider);
                   context.go('/inventory');
                 },

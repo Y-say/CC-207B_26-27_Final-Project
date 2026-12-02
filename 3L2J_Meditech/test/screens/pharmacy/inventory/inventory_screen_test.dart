@@ -85,27 +85,40 @@ InventoryItem _testItem({
 
 Widget _wrap(InventoryService service) {
   return ProviderScope(
-    overrides: [
-      inventoryServiceProvider.overrideWithValue(service),
-    ],
+    overrides: [inventoryServiceProvider.overrideWithValue(service)],
     child: MaterialApp(
       theme: AppTheme.light,
       home: const Scaffold(
-        body: SizedBox(
-          width: 1200,
-          height: 800,
-          child: InventoryScreen(),
-        ),
+        body: SizedBox(width: 1200, height: 800, child: InventoryScreen()),
       ),
     ),
   );
 }
 
+Future<void> _setWideViewport(WidgetTester tester) async {
+  await tester.binding.setSurfaceSize(const Size(1440, 900));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+}
+
 void main() {
   testWidgets('displays inventory items with stock and badges', (tester) async {
+    await _setWideViewport(tester);
     final service = _FakeInventoryService([
-      _testItem(id: '1', brandName: 'Biogesic', genericName: 'Paracetamol', stock: 240, held: 20),
-      _testItem(id: '2', brandName: 'Amoxil', genericName: 'Amoxicillin', stock: 96, held: 14, isRx: true),
+      _testItem(
+        id: '1',
+        brandName: 'Biogesic',
+        genericName: 'Paracetamol',
+        stock: 240,
+        held: 20,
+      ),
+      _testItem(
+        id: '2',
+        brandName: 'Amoxil',
+        genericName: 'Amoxicillin',
+        stock: 96,
+        held: 14,
+        isRx: true,
+      ),
     ]);
 
     await tester.pumpWidget(_wrap(service));
@@ -118,9 +131,14 @@ void main() {
     expect(find.text('240'), findsOneWidget);
     expect(find.text('96'), findsOneWidget);
     expect(find.text('Available'), findsNWidgets(2));
+
+    final medicineNameRect = tester.getRect(find.text('Amoxil'));
+    final rxBadgeRect = tester.getRect(find.text('Rx'));
+    expect(rxBadgeRect.left - medicineNameRect.right, lessThan(18));
   });
 
   testWidgets('search narrows the inventory list', (tester) async {
+    await _setWideViewport(tester);
     final service = _FakeInventoryService([
       _testItem(id: '1', brandName: 'Biogesic', genericName: 'Paracetamol'),
       _testItem(id: '2', brandName: 'Amoxil', genericName: 'Amoxicillin'),
@@ -140,7 +158,10 @@ void main() {
     expect(find.text('Biogesic'), findsNothing);
   });
 
-  testWidgets('empty state displays when inventory has no items', (tester) async {
+  testWidgets('empty state displays when inventory has no items', (
+    tester,
+  ) async {
+    await _setWideViewport(tester);
     final service = _FakeInventoryService([]);
 
     await tester.pumpWidget(_wrap(service));
@@ -153,6 +174,7 @@ void main() {
   });
 
   testWidgets('error state displays and retry re-fetches', (tester) async {
+    await _setWideViewport(tester);
     final service = _FakeInventoryService([], failLoad: true);
 
     await tester.pumpWidget(_wrap(service));

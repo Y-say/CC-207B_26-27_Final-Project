@@ -14,6 +14,7 @@ import '../../../widgets/dialogs/success_modal.dart';
 import '../../../widgets/common/async_view.dart';
 import '../../../widgets/theme/app_colors.dart';
 import '../../../widgets/theme/app_spacing.dart';
+import '../../../widgets/common/info_tooltip.dart';
 
 // What a suspended owner sees: why the pharmacy is offline, and the renewal form
 class LtoRenewalScreen extends ConsumerWidget {
@@ -33,7 +34,10 @@ class LtoRenewalScreen extends ConsumerWidget {
             constraints: const BoxConstraints(maxWidth: 640),
             child: Card(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 32),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 36,
+                  vertical: 32,
+                ),
                 child: AsyncView<OwnBranch?>(
                   value: branch,
                   onRetry: () => ref.invalidate(ownBranchProvider),
@@ -64,98 +68,145 @@ class _Content extends ConsumerWidget {
 
     // Reactivated: the owner just needs to sign in again for full access
     if (b.status == 'active') {
-      return Column(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.check_circle, color: AppColors.primary, size: 48),
-        const SizedBox(height: AppSpacing.md),
-        const Text('Your pharmacy is back online',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-        const SizedBox(height: AppSpacing.sm),
-        const Text('Sign in again to open your dashboard.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.textMuted)),
-        const SizedBox(height: AppSpacing.lg),
-        FilledButton(onPressed: onSignOut, child: const Text('Sign in again')),
-      ]);
-    }
-
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Row(
+      return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Image.asset(
-            'assets/images/Meditech Logo.png',
-            width: 32,
-            height: 32,
-            fit: BoxFit.contain,
+          const Icon(Icons.check_circle, color: AppColors.primary, size: 48),
+          const SizedBox(height: AppSpacing.md),
+          const Text(
+            'Your pharmacy is back online',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          const Text('MediTech Pharmacy',
-              style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+          const SizedBox(height: AppSpacing.sm),
+          const Text(
+            'Sign in again to open your dashboard.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.textMuted),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          FilledButton(
+            onPressed: onSignOut,
+            child: const Text('Sign in again'),
+          ),
         ],
-      ),
-      const SizedBox(height: AppSpacing.md),
-      const Text('Your pharmacy is offline',
-          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-      const SizedBox(height: AppSpacing.xs),
-      Text('${b.pharmacyName} · ${b.branchName} (${b.displayId}) is hidden from customers.',
-          style: const TextStyle(color: AppColors.textMuted)),
-      const SizedBox(height: AppSpacing.md),
+      );
+    }
 
-      // Why it was taken offline
-      if (b.deactivationReason != null)
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.dangerLight,
-            borderRadius: BorderRadius.circular(AppRadius.md),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/images/Meditech Logo.png',
+              width: 32,
+              height: 32,
+              fit: BoxFit.contain,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            const Text(
+              'MediTech Pharmacy',
+              style: TextStyle(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        const Text(
+          'Your pharmacy is offline',
+          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          '${b.pharmacyName} · ${b.branchName} (${b.displayId}) is hidden from customers.',
+          style: const TextStyle(color: AppColors.textMuted),
+        ),
+        const SizedBox(height: AppSpacing.md),
+
+        // Why it was taken offline
+        if (b.deactivationReason != null)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: AppColors.dangerLight,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Deactivation reason',
+                  style: TextStyle(
+                    color: AppColors.danger,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(b.deactivationReason!),
+              ],
+            ),
           ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Deactivation reason',
-                style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700)),
-            const SizedBox(height: AppSpacing.xs),
-            Text(b.deactivationReason!),
-          ]),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'Current LTO: ${b.ltoNumber} · Expires ${date.format(b.ltoExpiry)}',
+          style: const TextStyle(
+            color: AppColors.textMuted,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-      const SizedBox(height: AppSpacing.md),
-      Text('Current LTO: ${b.ltoNumber} · Expires ${date.format(b.ltoExpiry)}',
-          style: const TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w600)),
-      const Divider(height: AppSpacing.xl),
+        const Divider(height: AppSpacing.xl),
 
-      // The renewal: waiting, accepted, or the form
-      renewal.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => StateMessage(
-          icon: Icons.error_outline,
-          message: 'Could not load your renewal.',
-          onRetry: () => ref.invalidate(latestRenewalProvider(b.id)),
-        ),
-        data: (r) => switch (r?.status) {
-          'pending' => _Notice(
+        // The renewal: waiting, accepted, or the form
+        renewal.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => StateMessage(
+            icon: Icons.error_outline,
+            message: 'Could not load your renewal.',
+            onRetry: () => ref.invalidate(latestRenewalProvider(b.id)),
+          ),
+          data: (r) => switch (r?.status) {
+            'pending' => _Notice(
               icon: Icons.hourglass_top,
               color: AppColors.warning,
               title: 'Renewed LTO sent',
-              body: 'LTO ${r!.ltoNumber} · Expires ${date.format(r.ltoExpiry)}\n'
+              body:
+                  'LTO ${r!.ltoNumber} · Expires ${date.format(r.ltoExpiry)}\n'
                   'Waiting for admin review.',
             ),
-          'accepted' => const _Notice(
+            'accepted' => const _Notice(
               icon: Icons.verified_outlined,
               color: AppColors.primary,
               title: 'Renewed LTO accepted',
               body: 'Your renewed LTO is on file and your pharmacy is active again.',
             ),
-          _ => _RenewalForm(branchId: b.id, rejected: r),
-        },
-      ),
-      const SizedBox(height: AppSpacing.lg),
-      Center(child: TextButton(onPressed: onSignOut, child: const Text('Sign out'))),
-    ]);
+            _ => _RenewalForm(branchId: b.id, rejected: r),
+          },
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Center(
+          child: TextButton(
+            onPressed: onSignOut,
+            child: const Text('Sign out'),
+          ),
+        ),
+      ],
+    );
   }
 }
 
 // A coloured status box
 class _Notice extends StatelessWidget {
-  const _Notice({required this.icon, required this.color, required this.title, required this.body});
+  const _Notice({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.body,
+  });
 
   final IconData icon;
   final Color color;
@@ -171,17 +222,26 @@ class _Notice extends StatelessWidget {
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, color: color),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: TextStyle(color: color, fontWeight: FontWeight.w700)),
-            const SizedBox(height: AppSpacing.xs),
-            Text(body),
-          ]),
-        ),
-      ]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(color: color, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(body),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -238,7 +298,11 @@ class _RenewalFormState extends ConsumerState<_RenewalForm> {
       return;
     }
     final ext = (file.extension ?? '').toLowerCase();
-    final type = ext == 'pdf' ? 'application/pdf' : ext == 'png' ? 'image/png' : 'image/jpeg';
+    final type = ext == 'pdf'
+        ? 'application/pdf'
+        : ext == 'png'
+        ? 'image/png'
+        : 'image/jpeg';
     setState(() {
       _file = PickedDocument(name: file.name, bytes: bytes, mimeType: type);
       _error = null;
@@ -257,6 +321,9 @@ class _RenewalFormState extends ConsumerState<_RenewalForm> {
     final confirmed = await showConfirmDialog(
       context,
       title: 'Send renewed LTO?',
+      titleTrailing: const InfoTooltip(
+        message: 'Your branch remains hidden from customers until an administrator verifies the new FDA License to Operate.',
+      ),
       subject: ltoFull,
       whatWillHappen: const [
         'An administrator reviews your new license and document.',
@@ -271,18 +338,23 @@ class _RenewalFormState extends ConsumerState<_RenewalForm> {
       _error = null;
     });
     try {
-      await ref.read(ltoRenewalServiceProvider).submit(
+      await ref
+          .read(ltoRenewalServiceProvider)
+          .submit(
             branchId: widget.branchId,
             ltoNumber: ltoFull,
             ltoExpiry: _expiry!,
             file: _file!,
           );
-      ref.invalidate(latestRenewalProvider(widget.branchId)); // shows "waiting for review"
+      ref.invalidate(
+        latestRenewalProvider(widget.branchId),
+      ); // shows "waiting for review"
       if (!mounted) return;
       await showSuccessModal(
         context,
         title: 'Renewed LTO sent',
-        message: 'Your submission is waiting for administrator review. '
+        message:
+            'Your submission is waiting for administrator review. '
             'You will be notified when it is accepted or if changes are needed.',
       );
     } catch (e) {

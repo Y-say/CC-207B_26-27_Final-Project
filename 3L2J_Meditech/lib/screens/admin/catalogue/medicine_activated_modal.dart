@@ -1,32 +1,22 @@
 import 'package:flutter/material.dart';
 
-import '../../../widgets/theme/app_colors.dart';
+import '../../../widgets/dialogs/success_modal.dart';
 
 /// Success modal after a catalogue medicine is approved or reactivated.
 Future<void> showMedicineActivatedModal(
   BuildContext context, {
   required String brandName,
   required bool firstApproval,
+  VoidCallback? onContinue,
 }) {
-  return showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (dialogContext) => AlertDialog(
-      icon: const Icon(Icons.check_circle, color: AppColors.primary, size: 48),
-      title: Text(firstApproval ? 'Medicine approved' : 'Medicine reactivated'),
-      content: Text(
-        firstApproval
-            ? '$brandName is now active in the MediTech catalogue. '
-                'Pharmacies have been notified and can add it to inventory; customers can search for it.'
-            : '$brandName is active again in search and the pharmacy catalogue picker. '
-                'Pharmacies have been notified.',
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('Done'),
-        ),
-      ],
-    ),
+  return showSuccessModal(
+    context,
+    title: firstApproval ? 'Medicine approved' : 'Medicine reactivated',
+    message: firstApproval
+        ? '$brandName is now active in the MediTech catalogue. '
+            'Pharmacies have been notified and can add it to inventory; customers can search for it.'
+        : '$brandName is active again in search and the pharmacy catalogue picker. '
+            'Pharmacies have been notified.',
+    onContinue: onContinue,
   );
 }

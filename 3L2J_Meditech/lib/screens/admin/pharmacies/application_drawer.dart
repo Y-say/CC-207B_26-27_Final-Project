@@ -13,6 +13,7 @@ import '../../../widgets/tablet/tablet_controls.dart';
 import '../../../widgets/tablet/tablet_dialogs.dart';
 import '../../../widgets/theme/app_colors.dart';
 import '../../../widgets/theme/app_spacing.dart';
+import '../../../widgets/common/info_tooltip.dart';
 import 'branch_status_panel.dart';
 import 'lto_fda_check_section.dart';
 import 'pharmacy_admin_format.dart';
@@ -96,14 +97,13 @@ class _DrawerContentState extends ConsumerState<_DrawerContent> {
   }
 
   Future<void> _sendReminder() async {
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'Send LTO reminder?',
-      subject: '${d.pharmacyName} · ${d.branchName}',
-      whatWillHappen: const [
-        'The owner receives one in-app notification about the expiring license.',
-        'You can only send one reminder per LTO cycle.',
-      ],
+      final confirmed = await showConfirmDialog(
+        context,
+        title: 'Send LTO reminder?',
+        titleTrailing: const InfoTooltip(
+          message: 'Sends a reminder to the pharmacy owner about the expiring license.',
+        ),
+        subject: '${d.pharmacyName} · ${d.branchName}',
       actionLabel: 'Send reminder',
     );
     if (!confirmed || !mounted) return;

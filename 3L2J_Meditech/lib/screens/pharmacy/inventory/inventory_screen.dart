@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +19,7 @@ import '../../../widgets/tablet/tablet_dialogs.dart';
 import '../../../widgets/tablet/tablet_filter_panel.dart';
 import '../../../widgets/theme/app_colors.dart';
 import '../../../widgets/theme/app_spacing.dart';
+import '../../../widgets/dialogs/success_modal.dart';
 
 // The pharmacy's inventory list with search, filters and stock actions
 class InventoryScreen extends ConsumerStatefulWidget {
@@ -135,7 +135,11 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   }
 
   // Runs one change, then reloads the list and tells the user what happened
-  Future<void> _run(Future<void> Function() action) async {
+  Future<void> _run(
+    Future<void> Function() action, {
+    String? successTitle,
+    String? successMessage,
+  }) async {
     setState(() => _busy = true);
     try {
       await action();
@@ -143,8 +147,17 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       ref.invalidate(inventoryProvider);
       ref.invalidate(stockAlertsProvider);
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Inventory updated.')));
+        if (successTitle != null && successMessage != null) {
+          await showSuccessModal(
+            context,
+            title: successTitle,
+            message: successMessage,
+          );
+        } else {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Inventory updated.')));
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -158,15 +171,16 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
 
   Future<void> _markOutOfStock(List<InventoryItem> items) async {
     final itemNames = [for (final i in items) '${i.brandName} ${i.strength}'];
+    final single = items.length == 1;
     final useDropdown = itemNames.length >= 2;
     final ok = await showTabletConfirmDialog(
       context: context,
-      title: items.length == 1
+      title: single
           ? 'Mark 1 medicine out of stock?'
           : 'Mark ${items.length} medicines out of stock?',
       targetName: useDropdown ? null : itemNames.join(', '),
       items: useDropdown ? itemNames : null,
-      message: items.length == 1
+      message: single
           ? 'Are you sure you want to mark this medicine out of stock?'
           : 'Are you sure you want to mark these ${items.length} medicines out of stock?',
       cancelLabel: 'Cancel',
@@ -174,10 +188,16 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       isDanger: true,
     );
     if (ok != true) return;
+
+    final label = single ? itemNames.first : '${items.length} medicines';
+
     await _run(
       () => ref.read(inventoryServiceProvider).setOutOfStock([
         for (final i in items) i.id,
       ]),
+      successTitle: 'Marked out of stock',
+      successMessage:
+          '$label ${single ? 'is' : 'are'} now marked as unavailable to patients.',
     );
   }
 
@@ -188,7 +208,18 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       builder: (_) => _BackInStockDialog(items: items),
     );
     if (counts == null || counts.isEmpty) return;
-    await _run(() => ref.read(inventoryServiceProvider).backInStock(counts));
+
+    final single = items.length == 1;
+    final label = single
+        ? '${items.first.brandName} ${items.first.strength}'
+        : '${items.length} medicines';
+
+    await _run(
+      () => ref.read(inventoryServiceProvider).backInStock(counts),
+      successTitle: 'Back in stock',
+      successMessage:
+          '$label ${single ? 'is' : 'are'} now back in stock and available to patients.',
+    );
   }
 
   Future<void> _setActive(List<InventoryItem> items, bool active) async {
@@ -198,26 +229,37 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     final ok = await showTabletConfirmDialog(
       context: context,
       title: active
-          ? (single ? 'Activate 1 listing?' : 'Activate ${items.length} listings?')
-          : (single ? 'Deactivate 1 listing?' : 'Deactivate ${items.length} listings?'),
+          ? (single
+                ? 'Activate 1 listing?'
+                : 'Activate ${items.length} listings?')
+          : (single
+                ? 'Deactivate 1 listing?'
+                : 'Deactivate ${items.length} listings?'),
       targetName: useDropdown ? null : itemNames.join(', '),
       items: useDropdown ? itemNames : null,
       message: active
           ? (single
-              ? 'Are you sure you want to activate this listing?'
-              : 'Are you sure you want to activate these ${items.length} listings?')
+                ? 'Are you sure you want to activate this listing?'
+                : 'Are you sure you want to activate these ${items.length} listings?')
           : (single
-              ? 'Are you sure you want to deactivate this listing?'
-              : 'Are you sure you want to deactivate these ${items.length} listings?'),
+                ? 'Are you sure you want to deactivate this listing?'
+                : 'Are you sure you want to deactivate these ${items.length} listings?'),
       cancelLabel: 'Cancel',
       confirmLabel: active ? 'Activate' : 'Deactivate',
       isDanger: !active,
     );
     if (ok != true) return;
+
+    final label = single ? itemNames.first : '${items.length} listings';
+
     await _run(
       () => ref.read(inventoryServiceProvider).setListingActive([
         for (final i in items) i.id,
       ], active),
+      successTitle: active ? 'Listing activated' : 'Listing deactivated',
+      successMessage: active
+          ? '$label ${single ? 'is' : 'are'} now active and visible to patients.'
+          : '$label ${single ? 'is' : 'are'} now inactive and hidden from patients.',
     );
   }
 
@@ -316,9 +358,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                 width: 420,
                 decoration: const BoxDecoration(
                   color: AppColors.surface,
-                  border: Border(
-                    left: BorderSide(color: AppColors.border),
-                  ),
+                  border: Border(left: BorderSide(color: AppColors.border)),
                 ),
                 child: EditInventoryDrawer(
                   item: _editingItem!,
@@ -347,17 +387,17 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           children: [
             Positioned.fill(
               child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _inventoryHeader(
-                    maxWidth: constraints.maxWidth,
-                    drawerOpen: drawerOpen,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Expanded(
-                    child: TabletDataTable<InventoryItem>(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _inventoryHeader(
+                      maxWidth: constraints.maxWidth,
+                      drawerOpen: drawerOpen,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Expanded(
+                      child: TabletDataTable<InventoryItem>(
                         compactForDrawer: _editingItem != null,
                         filterButtonKey: _filterButtonKey,
                         searchHint: 'Search medicine',
@@ -520,36 +560,12 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                         ),
                       ),
                     ),
-                  if (showExplainers) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    if (constraints.maxWidth < 900)
-                      const Column(
-                        children: [
-                          _ExplainerCard(
-                            title: 'Out of stock switch',
-                            body:
-                                'For an empty shelf. The medicine stays '
-                                'listed but shows as Unavailable, and '
-                                'patients can\'t reserve it. "Back in stock" '
-                                'asks you to count the shelf and enter the '
-                                'new quantity.',
-                          ),
-                          SizedBox(height: AppSpacing.md),
-                          _ExplainerCard(
-                            title: 'Deactivate',
-                            body:
-                                'For a medicine you stopped carrying. It\'s '
-                                'hidden from patients completely, but it '
-                                'stays here under the Inactive filter so you '
-                                'can activate it again.',
-                          ),
-                        ],
-                      )
-                    else
-                      const Row(
-                        children: [
-                          Expanded(
-                            child: _ExplainerCard(
+                    if (showExplainers) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      if (constraints.maxWidth < 900)
+                        const Column(
+                          children: [
+                            _ExplainerCard(
                               title: 'Out of stock switch',
                               body:
                                   'For an empty shelf. The medicine stays '
@@ -558,10 +574,8 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                                   'asks you to count the shelf and enter the '
                                   'new quantity.',
                             ),
-                          ),
-                          SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: _ExplainerCard(
+                            SizedBox(height: AppSpacing.md),
+                            _ExplainerCard(
                               title: 'Deactivate',
                               body:
                                   'For a medicine you stopped carrying. It\'s '
@@ -569,13 +583,39 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                                   'stays here under the Inactive filter so you '
                                   'can activate it again.',
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        )
+                      else
+                        const Row(
+                          children: [
+                            Expanded(
+                              child: _ExplainerCard(
+                                title: 'Out of stock switch',
+                                body:
+                                    'For an empty shelf. The medicine stays '
+                                    'listed but shows as Unavailable, and '
+                                    'patients can\'t reserve it. "Back in stock" '
+                                    'asks you to count the shelf and enter the '
+                                    'new quantity.',
+                              ),
+                            ),
+                            SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: _ExplainerCard(
+                                title: 'Deactivate',
+                                body:
+                                    'For a medicine you stopped carrying. It\'s '
+                                    'hidden from patients completely, but it '
+                                    'stays here under the Inactive filter so you '
+                                    'can activate it again.',
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
             ),
             if (_showFilters) ...[
               // Tapping outside closes the panel
@@ -632,9 +672,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     final subtitle = drawerOpen
         ? 'Edit the selected medicine in the panel on the right.'
         : stacked
-            ? 'Update stock here, or import a CSV or Excel file.'
-            : 'MediTech isn\'t connected to your POS. '
-                'Update stock here, or import a CSV or Excel file.';
+        ? 'Update stock here, or import a CSV or Excel file.'
+        : 'MediTech isn\'t connected to your POS. '
+              'Update stock here, or import a CSV or Excel file.';
 
     final subtitleWidget = Text(
       subtitle,
@@ -672,7 +712,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           backgroundColor: Colors.white,
           side: const BorderSide(color: Color(0xFFD8E8DE), width: 1.2),
           padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       ),
     );
@@ -698,7 +740,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
             backgroundColor: Colors.white,
             side: const BorderSide(color: Color(0xFFD8E8DE), width: 1.2),
             padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
           ),
         ),
       ),
@@ -722,7 +766,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           foregroundColor: Colors.white,
           elevation: 0,
           padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       ),
     );
@@ -753,11 +799,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              title,
-              const SizedBox(height: 4),
-              subtitleWidget,
-            ],
+            children: [title, const SizedBox(height: 4), subtitleWidget],
           ),
         ),
         const SizedBox(width: 12),
@@ -815,7 +857,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     bool compact = false,
     bool editingSelected = false,
   }) {
-  return SizedBox(
+    return SizedBox(
       width: double.infinity,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -823,17 +865,17 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
         children: [
           Row(
             children: [
-              Expanded(
+              Flexible(
                 child: Text(
-                  compact ? '${item.brandName} · ${item.strength}' : item.brandName,
+                  compact
+                      ? '${item.brandName} · ${item.strength}'
+                      : item.brandName,
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: editingSelected
-                        ? AppColors.primary
-                        : null,
+                    color: editingSelected ? AppColors.primary : null,
                   ),
                 ),
               ),
@@ -911,7 +953,10 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 6),
             minimumSize: const Size(0, 32),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            textStyle: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           child: Text(item.isActive ? 'Deactivate' : 'Activate'),
         ),
@@ -971,7 +1016,10 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                     child: Checkbox(
                       value: _availability.contains(entry.key),
                       activeColor: const Color(0xFF2E6B46),
-                      side: const BorderSide(color: Color(0xFF9CA3AF), width: 1.5),
+                      side: const BorderSide(
+                        color: Color(0xFF9CA3AF),
+                        width: 1.5,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(4),
                       ),
@@ -1020,11 +1068,15 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                   child: Checkbox(
                     value: _onlyOutOfStock,
                     activeColor: const Color(0xFF2E6B46),
-                    side: const BorderSide(color: Color(0xFF9CA3AF), width: 1.5),
+                    side: const BorderSide(
+                      color: Color(0xFF9CA3AF),
+                      width: 1.5,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    onChanged: (v) => setState(() => _onlyOutOfStock = v == true),
+                    onChanged: (v) =>
+                        setState(() => _onlyOutOfStock = v == true),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1054,7 +1106,10 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                   child: Checkbox(
                     value: _onlyRx,
                     activeColor: const Color(0xFF2E6B46),
-                    side: const BorderSide(color: Color(0xFF9CA3AF), width: 1.5),
+                    side: const BorderSide(
+                      color: Color(0xFF9CA3AF),
+                      width: 1.5,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(4),
                     ),
@@ -1111,7 +1166,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           color: isSelected ? const Color(0xFF2E6B46) : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2E6B46) : const Color(0xFFD1D5DB),
+            color: isSelected
+                ? const Color(0xFF2E6B46)
+                : const Color(0xFFD1D5DB),
             width: 1.2,
           ),
         ),
@@ -1203,7 +1260,10 @@ class _BackInStockDialogState extends State<_BackInStockDialog> {
                 'Enter the current shelf count to mark '
                 '${widget.items.length == 1 ? 'this medicine' : 'these medicines'} '
                 'back in stock.',
-                style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textMuted,
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
               for (final item in widget.items)
@@ -1279,7 +1339,10 @@ class _BackInStockDialogState extends State<_BackInStockDialog> {
                 'Are you sure you want to mark '
                 '${widget.items.length == 1 ? 'this medicine' : 'these medicines'} '
                 'back in stock?',
-                style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textMuted,
+                ),
               ),
             ],
           ),
